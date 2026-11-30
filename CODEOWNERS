@@ -1,0 +1,6 @@
+# Sensitive areas: the owner is requested to review changes here.
+/AGENTS.md @julienpetitcolboc
+/CODEOWNERS @julienpetitcolboc
+/.github/ @julienpetitcolboc
+/renovate.json @julienpetitcolboc
+/tests/acceptance/ @julienpetitcolboc
