@@ -24,6 +24,7 @@ targets:
     platform: iOS
     sources:
       - path: tests/acceptance/3/ThriveAcceptanceTests.swift
+      - path: tests/acceptance/4/ThriveTimelineTests.swift
     dependencies:
       - target: Thrive
     settings:
@@ -37,6 +38,7 @@ targets:
     platform: iOS
     sources:
       - path: tests/acceptance/3/ThriveAcceptanceUITests.swift
+      - path: tests/acceptance/4/ThriveTimelineUITests.swift
     dependencies:
       - target: Thrive
     settings:

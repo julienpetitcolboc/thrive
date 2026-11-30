@@ -7,67 +7,48 @@ struct ContentView: View {
     @State private var duration = ""
     @State private var validationMessage: String?
 
-    private var today: [TaskItem] {
-        store.tasks(on: Date())
-    }
-
     var body: some View {
         ZStack {
             Theme.paper.ignoresSafeArea()
 
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    Text("Aujourd'hui")
-                        .font(.largeTitle.weight(.semibold))
-                        .foregroundStyle(Theme.ink)
-                        .accessibilityAddTraits(.isHeader)
+            VStack(alignment: .leading, spacing: 20) {
+                Text("Aujourd'hui")
+                    .font(.largeTitle.weight(.semibold))
+                    .foregroundStyle(Theme.ink)
+                    .accessibilityAddTraits(.isHeader)
 
-                    VStack(alignment: .leading, spacing: 12) {
-                        TextField("Titre", text: $title)
-                            .textFieldStyle(.roundedBorder)
-                            .accessibilityIdentifier("task-title-field")
-                            .accessibilityLabel("Titre de la tâche")
+                VStack(alignment: .leading, spacing: 12) {
+                    TextField("Titre", text: $title)
+                        .textFieldStyle(.roundedBorder)
+                        .accessibilityIdentifier("task-title-field")
+                        .accessibilityLabel("Titre de la tâche")
 
-                        TextField("Durée", text: $duration)
-                            .keyboardType(.numberPad)
-                            .textFieldStyle(.roundedBorder)
-                            .accessibilityIdentifier("task-duration-field")
-                            .accessibilityLabel("Durée en minutes")
+                    TextField("Durée", text: $duration)
+                        .keyboardType(.numberPad)
+                        .textFieldStyle(.roundedBorder)
+                        .accessibilityIdentifier("task-duration-field")
+                        .accessibilityLabel("Durée en minutes")
 
-                        Button("Ajouter") {
-                            addTask()
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .tint(Theme.accent)
-                        .accessibilityIdentifier("add-task-button")
-                        .accessibilityLabel("Ajouter la tâche")
+                    Button("Ajouter") {
+                        addTask()
                     }
-
-                    if let validationMessage {
-                        Text(validationMessage)
-                            .font(.callout)
-                            .foregroundStyle(Theme.accent)
-                            .accessibilityIdentifier("validation-message")
-                    }
-
-                    VStack(alignment: .leading, spacing: 0) {
-                        ForEach(today) { task in
-                            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                                Text(task.title)
-                                    .foregroundStyle(Theme.ink)
-                                Spacer(minLength: 12)
-                                Text("\(task.durationMinutes) min")
-                                    .font(.callout.monospacedDigit())
-                                    .foregroundStyle(.secondary)
-                            }
-                            .padding(.vertical, 10)
-
-                            Divider()
-                        }
-                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(Theme.accent)
+                    .accessibilityIdentifier("add-task-button")
+                    .accessibilityLabel("Ajouter la tâche")
                 }
-                .padding(24)
+
+                if let validationMessage {
+                    Text(validationMessage)
+                        .font(.callout)
+                        .foregroundStyle(Theme.accent)
+                        .accessibilityIdentifier("validation-message")
+                }
+
+                TimelineView(store: store)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
+            .padding(24)
         }
     }
 
