@@ -7,6 +7,38 @@ struct TaskItem: Codable, Identifiable, Equatable {
     let title: String
     let durationMinutes: Int
     let createdAt: Date
+    var isDone: Bool
+
+    init(id: UUID, title: String, durationMinutes: Int, createdAt: Date, isDone: Bool = false) {
+        self.id = id
+        self.title = title
+        self.durationMinutes = durationMinutes
+        self.createdAt = createdAt
+        self.isDone = isDone
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, title, durationMinutes, createdAt, isDone
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        title = try container.decode(String.self, forKey: .title)
+        durationMinutes = try container.decode(Int.self, forKey: .durationMinutes)
+        createdAt = try container.decode(Date.self, forKey: .createdAt)
+        // Tasks saved before #4 do not carry this key.
+        isDone = try container.decodeIfPresent(Bool.self, forKey: .isDone) ?? false
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(title, forKey: .title)
+        try container.encode(durationMinutes, forKey: .durationMinutes)
+        try container.encode(createdAt, forKey: .createdAt)
+        try container.encode(isDone, forKey: .isDone)
+    }
 }
 
 /// Validation errors with a message the screen can show directly.
@@ -60,6 +92,19 @@ final class TaskStore: ObservableObject {
         tasks
             .filter { calendar.isDate($0.createdAt, inSameDayAs: day) }
             .sorted { $0.createdAt > $1.createdAt }
+    }
+
+    func toggleDone(id: UUID) {
+        var next = tasks
+        guard let index = next.firstIndex(where: { $0.id == id }) else { return }
+        next[index].isDone.toggle()
+        tasks = next
+        persist()
+    }
+
+    func remainingMinutes(on day: Date, calendar: Calendar = .current) -> Int {
+        tasks(on: day, calendar: calendar)
+            .reduce(0) { $0 + ($1.isDone ? 0 : $1.durationMinutes) }
     }
 
     private func persist() {
