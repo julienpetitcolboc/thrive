@@ -18,7 +18,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Acceptance checks
-        run: bash tests/acceptance/3/check.sh
+        run: |
+          bash tests/acceptance/3/check.sh
+          bash tests/acceptance/4/check.sh
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Generate the Xcode project
