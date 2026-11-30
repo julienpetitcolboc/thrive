@@ -1,0 +1,33 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Standard files are present
+        run: |
+          missing=0
+          for f in AGENTS.md CONTRIBUTING.md CODEOWNERS README.md renovate.json \
+                   .github/pull_request_template.md .github/ISSUE_TEMPLATE/feature.md .github/ISSUE_TEMPLATE/bug.md; do
+            if [ ! -f "$f" ]; then echo "::error::missing $f"; missing=1; fi
+          done
+          exit "$missing"
+      - name: JSON files parse
+        run: |
+          set -e
+          for f in $(git ls-files '*.json'); do
+            python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "$f"
+          done
