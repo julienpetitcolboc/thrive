@@ -14,20 +14,17 @@ concurrency:
 
 jobs:
   ci:
-    runs-on: ubuntu-latest
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - name: Standard files are present
+      - name: Acceptance checks
+        run: bash tests/acceptance/3/check.sh
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate the Xcode project
+        run: xcodegen generate
+      - name: Build and test
         run: |
-          missing=0
-          for f in AGENTS.md CONTRIBUTING.md CODEOWNERS README.md renovate.json \
-                   .github/pull_request_template.md .github/ISSUE_TEMPLATE/feature.md .github/ISSUE_TEMPLATE/bug.md; do
-            if [ ! -f "$f" ]; then echo "::error::missing $f"; missing=1; fi
-          done
-          exit "$missing"
-      - name: JSON files parse
-        run: |
-          set -e
-          for f in $(git ls-files '*.json'); do
-            python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "$f"
-          done
+          xcodebuild -project Thrive.xcodeproj -scheme Thrive \
+            -destination 'platform=iOS Simulator,name=iPhone 16,OS=latest' \
+            build test

@@ -1,15 +1,35 @@
 # Thrive
 
+A personal daily task app: a SwiftUI iOS app with a title and a duration per task, a persisted
+"Aujourd'hui" list, a paper palette with one accent, no card shadow.
+
 ## Commands
 
-No code yet. The commands (install, lint, typecheck, test, build) arrive with the first ticket and are listed here.
+The app is an Xcode project generated from `project.yml` by XcodeGen. The GitHub macOS runner
+runs these commands; an agent without Xcode cannot build the app locally.
 
-`ci` checks that the standard files are present and that every JSON file parses. The project's own checks replace it with the first ticket.
+```bash
+brew install xcodegen            # once, on the Mac
+xcodegen generate                # writes Thrive.xcodeproj from project.yml
+xcodebuild -project Thrive.xcodeproj -scheme Thrive \
+  -destination 'platform=iOS Simulator,name=iPhone 16,OS=latest' build
+xcodebuild -project Thrive.xcodeproj -scheme Thrive \
+  -destination 'platform=iOS Simulator,name=iPhone 16,OS=latest' test
+bash tests/acceptance/3/check.sh  # static acceptance checks, run by CI before the build
+```
+
+Xcode 16 and an iOS 17+ simulator. UI tests launch the app with `--uitest-reset` to start from an
+empty store; a normal launch keeps the saved tasks.
 
 ## Structure
 
-- `.github/` workflows, issue and pull request templates.
-- `tests/acceptance/` one folder per issue, holding the acceptance tests written before the code.
+- `Thrive/`: SwiftUI app sources (`ThriveApp`, `ContentView`, `TaskStore`, `Theme`).
+- `project.yml`: XcodeGen spec with the `Thrive`, `ThriveTests` and `ThriveUITests` targets.
+- `tests/acceptance/<issue>/`: locked acceptance tests, written before the code.
+  - issue #3: `check.sh` (project/UI/CI contract), `ThriveAcceptanceTests.swift` (store and
+    validation) and `ThriveAcceptanceUITests.swift` (add, relaunch, validation, VoiceOver).
+- `.github/workflows/`: macOS `ci` (acceptance checks, XcodeGen, build and test) and the shared
+  `guards` and `incident` workflows.
 
 ## Conventions
 
