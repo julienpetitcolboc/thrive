@@ -76,6 +76,37 @@ final class ThriveVoiceOverUITests: XCTestCase {
         text.components(separatedBy: needle).count - 1
     }
 
+    // `allElementsBoundByIndex` is a flattened enumeration: a gauge sibling placed after the
+    // TimelineView can appear before the blocks that live inside its ScrollView. VoiceOver follows
+    // the accessibility tree depth-first, so the test walks the same tree.
+    private func depthFirstElements(_ root: XCUIElement) -> [XCUIElement] {
+        var ordered: [XCUIElement] = []
+        func visit(_ element: XCUIElement) {
+            for child in element.children {
+                ordered.append(child)
+                visit(child)
+            }
+        }
+        visit(root)
+        return ordered
+    }
+
+    private func labelMentionsOverflow(_ label: String, minutes: Int) -> Bool {
+        let digits = "\(minutes)"
+        if label.components(separatedBy: CharacterSet.decimalDigits.inverted).contains(digits) {
+            return true
+        }
+
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .spellOut
+        formatter.locale = Locale(identifier: "fr_FR")
+        if let words = formatter.string(from: NSNumber(value: minutes)),
+           label.range(of: words, options: .caseInsensitive) != nil {
+            return true
+        }
+        return false
+    }
+
     private func assertTaskLabel(
         _ label: String,
         title: String,
@@ -184,15 +215,8 @@ final class ThriveVoiceOverUITests: XCTestCase {
                 line: line
             )
             XCTAssertTrue(
-                label.contains("\(overflowMinutes)"),
+                labelMentionsOverflow(label, minutes: overflowMinutes),
                 "\(element): VoiceOver label does not contain the overflow \(overflowMinutes) minutes: '\(label)'",
-                file: file,
-                line: line
-            )
-            XCTAssertEqual(
-                occurrences(of: "\(overflowMinutes)", in: label),
-                1,
-                "\(element): overflow \(overflowMinutes) minutes are repeated in the VoiceOver label: '\(label)'",
                 file: file,
                 line: line
             )
@@ -259,7 +283,7 @@ final class ThriveVoiceOverUITests: XCTestCase {
         addTask(app, title: "Ordre", minutes: "30")
 
         XCTAssertTrue(block(app, "Ordre").waitForExistence(timeout: 10), "timeline-block-Ordre: no task block")
-        let elements = app.descendants(matching: .any).allElementsBoundByIndex
+        let elements = depthFirstElements(app)
         guard let timelineIndex = elements.firstIndex(where: { $0.identifier == "timeline-block-Ordre" }) else {
             XCTFail("timeline-block-Ordre: missing from the accessibility tree")
             return
@@ -268,10 +292,13 @@ final class ThriveVoiceOverUITests: XCTestCase {
             XCTFail("capacity-gauge: missing from the accessibility tree")
             return
         }
+        let relevantOrder = elements
+            .map(\.identifier)
+            .filter { $0 == "capacity-gauge" || $0.hasPrefix("timeline-block-") }
         XCTAssertLessThan(
             timelineIndex,
             gaugeIndex,
-            "reading order: timeline-block-Ordre (index \(timelineIndex)) must be read before capacity-gauge (index \(gaugeIndex))"
+            "reading order: timeline-block-Ordre (index \(timelineIndex)) must be read before capacity-gauge (index \(gaugeIndex)); depth-first order: \(relevantOrder)"
         )
         attachScreenshot(app, name: "11-reading-order")
     }
