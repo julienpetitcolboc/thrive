@@ -233,22 +233,19 @@ struct ContentView: View {
 
     private func closedSummary(_ closure: DayClosure) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Bilan de la journée")
-                    .font(.headline)
-                    .foregroundStyle(Theme.ink)
-                Text("\(closure.completedCount) tâche(s) terminée(s)")
-                    .accessibilityIdentifier("summary-completed")
-                Text("\(closure.totalMinutes) minutes au total")
-                    .accessibilityIdentifier("summary-total")
-                if !closure.postponedTitles.isEmpty {
-                    Text("\(closure.postponedTitles.count) tâche(s) reportée(s) : \(closure.postponedTitles.joined(separator: ", "))")
-                        .accessibilityIdentifier("summary-postponed")
-                }
+            Text("Bilan de la journée")
+                .font(.headline)
+                .foregroundStyle(Theme.ink)
+                .accessibilityIdentifier("day-summary")
+                .accessibilityLabel(closure.accessibilityLabel)
+            Text("\(closure.completedCount) tâche(s) terminée(s)")
+                .accessibilityIdentifier("summary-completed")
+            Text("\(closure.totalMinutes) minutes au total")
+                .accessibilityIdentifier("summary-total")
+            if !closure.postponedTitles.isEmpty {
+                Text("\(closure.postponedTitles.count) tâche(s) reportée(s) : \(closure.postponedTitles.joined(separator: ", "))")
+                    .accessibilityIdentifier("summary-postponed")
             }
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("day-summary")
-            .accessibilityLabel(closure.accessibilityLabel)
         }
         .accessibilityIdentifier("closed-day")
     }
