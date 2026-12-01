@@ -96,27 +96,32 @@ struct ContentView: View {
                 }
 
                 if showOverflow, let overflow {
-                    VStack(alignment: .leading, spacing: 6) {
+                    VStack(alignment: .leading, spacing: 4) {
                         Text("Capacité dépassée de \(gauge.overflowMinutes) min")
-                            .font(.callout)
+                            .font(.caption)
                             .foregroundStyle(Theme.ink)
-                        Button("Décaler à demain") {
-                            store.postponeToTomorrow(id: overflow.id)
-                            overflowDismissed = false
+                        HStack(spacing: 8) {
+                            Button("Décaler à demain") {
+                                store.postponeToTomorrow(id: overflow.id)
+                                overflowDismissed = false
+                            }
+                            .accessibilityIdentifier("capacity-choice-postpone")
+                            Button("Retirer de la journée") {
+                                store.moveToLater(id: overflow.id)
+                                overflowDismissed = false
+                            }
+                            .accessibilityIdentifier("capacity-choice-remove")
+                            Button("Annuler") {
+                                overflowDismissed = true
+                            }
+                            .accessibilityIdentifier("capacity-choice-cancel")
                         }
-                        .accessibilityIdentifier("capacity-choice-postpone")
-                        Button("Retirer de la journée") {
-                            store.moveToLater(id: overflow.id)
-                            overflowDismissed = false
-                        }
-                        .accessibilityIdentifier("capacity-choice-remove")
-                        Button("Annuler") {
-                            overflowDismissed = true
-                        }
-                        .accessibilityIdentifier("capacity-choice-cancel")
+                        .buttonStyle(.borderless)
+                        .font(.caption)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
                     }
-                    .font(.callout)
-                    .padding(12)
+                    .padding(8)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(Theme.paper)
                     .accessibilityElement(children: .contain)
