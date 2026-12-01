@@ -42,6 +42,7 @@ struct ContentView: View {
                     .font(.largeTitle.weight(.semibold))
                     .foregroundStyle(Theme.ink)
                     .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier(closed == nil ? "today-title" : "closed-day")
 
                 if let closure = closed {
                     closedSummary(closure)
@@ -247,6 +248,5 @@ struct ContentView: View {
                     .accessibilityIdentifier("summary-postponed")
             }
         }
-        .accessibilityIdentifier("closed-day")
     }
 }
