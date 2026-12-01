@@ -82,7 +82,7 @@ final class ThriveVoiceOverUITests: XCTestCase {
     private func depthFirstElements(_ root: XCUIElement) -> [XCUIElement] {
         var ordered: [XCUIElement] = []
         func visit(_ element: XCUIElement) {
-            for child in element.children {
+            for child in element.children(matching: .any).allElementsBoundByIndex {
                 ordered.append(child)
                 visit(child)
             }
