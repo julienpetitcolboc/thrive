@@ -74,15 +74,15 @@ final class ThriveCloseDayUITests: XCTestCase {
 
         closeDay(app, choice: "Décaler à demain")
 
-        let summary = summary(app)
-        XCTAssertTrue(summary.waitForExistence(timeout: 10), "no day summary")
+        let summaryElement = summary(app)
+        XCTAssertTrue(summaryElement.waitForExistence(timeout: 10), "no day summary")
         XCTAssertTrue(app.descendants(matching: .any)["summary-completed"].label.contains("1"))
         XCTAssertTrue(app.descendants(matching: .any)["summary-total"].label.contains("135"))
         XCTAssertTrue(app.descendants(matching: .any)["summary-postponed"].label.contains("2"))
-        XCTAssertTrue(summary.label.contains("1"))
-        XCTAssertTrue(summary.label.contains("135"))
-        XCTAssertTrue(summary.label.contains("Lire"))
-        XCTAssertTrue(summary.label.contains("Sport"))
+        XCTAssertTrue(summaryElement.label.contains("1"))
+        XCTAssertTrue(summaryElement.label.contains("135"))
+        XCTAssertTrue(summaryElement.label.contains("Lire"))
+        XCTAssertTrue(summaryElement.label.contains("Sport"))
 
         XCTAssertFalse(app.textFields["task-title-field"].exists, "the closed day still has the add form")
         XCTAssertFalse(app.buttons["add-task-button"].exists, "the closed day still has the add button")
