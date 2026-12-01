@@ -109,7 +109,7 @@ final class TaskStore: ObservableObject {
     @Published private(set) var tasks: [TaskItem] = []
     @Published private(set) var capacityMinutes: Int = 240
 
-    private var closures: [DayClosure] = []
+    @Published private var closures: [DayClosure] = []
     private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {

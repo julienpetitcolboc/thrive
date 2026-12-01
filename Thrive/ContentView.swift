@@ -220,9 +220,15 @@ struct ContentView: View {
 
     private func closeDay(_ choice: DayCloseChoice) {
         focusedField = nil
-        _ = try? store.closeDay(on: Date(), choice: choice)
-        closeChoicesShown = false
-        overflowDismissed = false
+        do {
+            _ = try store.closeDay(on: Date(), choice: choice)
+            validationMessage = nil
+            closeChoicesShown = false
+            overflowDismissed = false
+        } catch {
+            validationMessage = error.localizedDescription
+            closeChoicesShown = false
+        }
     }
 
     private func closedSummary(_ closure: DayClosure) -> some View {
@@ -244,7 +250,6 @@ struct ContentView: View {
             .accessibilityIdentifier("day-summary")
             .accessibilityLabel(closure.accessibilityLabel)
         }
-        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("closed-day")
     }
 }
