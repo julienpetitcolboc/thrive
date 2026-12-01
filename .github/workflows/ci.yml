@@ -21,6 +21,7 @@ jobs:
         run: |
           bash tests/acceptance/3/check.sh
           bash tests/acceptance/4/check.sh
+          bash tests/acceptance/5/check.sh
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Generate the Xcode project
