@@ -6,7 +6,7 @@ struct TaskItem: Codable, Identifiable, Equatable {
     let id: UUID
     let title: String
     let durationMinutes: Int
-    let createdAt: Date
+    var createdAt: Date
     var isDone: Bool
     var isLater: Bool
 
