@@ -6,6 +6,27 @@ struct ContentView: View {
     @State private var title = ""
     @State private var duration = ""
     @State private var validationMessage: String?
+    @State private var capacityInput = ""
+    @State private var overflowDismissed = false
+    @FocusState private var focusedField: Field?
+
+    private enum Field {
+        case title
+        case duration
+        case capacity
+    }
+
+    private var gauge: CapacityGauge {
+        store.capacityGauge(on: Date())
+    }
+
+    private var overflow: TaskItem? {
+        store.overflowTask(on: Date())
+    }
+
+    private var showOverflow: Bool {
+        gauge.isOver && !overflowDismissed
+    }
 
     var body: some View {
         ZStack {
@@ -22,6 +43,7 @@ struct ContentView: View {
                         .textFieldStyle(.roundedBorder)
                         .accessibilityIdentifier("task-title-field")
                         .accessibilityLabel("Titre de la tâche")
+                        .focused($focusedField, equals: .title)
 
                     TextField("Durée", text: $duration)
                         .keyboardType(.numberPad)
@@ -45,6 +67,87 @@ struct ContentView: View {
                         .accessibilityIdentifier("validation-message")
                 }
 
+                VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        ProgressView(value: min(Double(gauge.percent) / 100, 1))
+                            .tint(Theme.accent)
+                        Text("\(gauge.usedMinutes) / \(gauge.capacityMinutes) min · \(gauge.percent) %")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityIdentifier("capacity-gauge")
+                    .accessibilityLabel(gauge.accessibilityLabel)
+
+                    HStack(spacing: 8) {
+                        TextField("Capacité", text: $capacityInput)
+                            .keyboardType(.numberPad)
+                            .textFieldStyle(.roundedBorder)
+                            .accessibilityIdentifier("capacity-field")
+                            .accessibilityLabel("Capacité en minutes")
+                            .focused($focusedField, equals: .capacity)
+
+                        Button("Mettre à jour") {
+                            saveCapacity()
+                        }
+                        .buttonStyle(.bordered)
+                        .accessibilityIdentifier("capacity-save")
+                    }
+                }
+
+                if showOverflow, let overflow {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Capacité dépassée de \(gauge.overflowMinutes) min")
+                            .font(.caption)
+                            .foregroundStyle(Theme.ink)
+                        HStack(spacing: 8) {
+                            Button("Décaler à demain") {
+                                store.postponeToTomorrow(id: overflow.id)
+                                overflowDismissed = false
+                            }
+                            .accessibilityIdentifier("capacity-choice-postpone")
+                            Button("Retirer de la journée") {
+                                store.moveToLater(id: overflow.id)
+                                overflowDismissed = false
+                            }
+                            .accessibilityIdentifier("capacity-choice-remove")
+                            Button("Annuler") {
+                                overflowDismissed = true
+                            }
+                            .accessibilityIdentifier("capacity-choice-cancel")
+                        }
+                        .buttonStyle(.borderless)
+                        .font(.caption)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                    }
+                    .padding(8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Theme.paper)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("capacity-overflow")
+                }
+
+                if !store.laterTasks.isEmpty {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Plus tard")
+                            .font(.headline)
+                            .foregroundStyle(Theme.ink)
+                        ForEach(store.laterTasks) { task in
+                            HStack {
+                                Text(task.title)
+                                    .foregroundStyle(Theme.ink)
+                                Spacer(minLength: 8)
+                                Text("\(task.durationMinutes) min")
+                                    .font(.caption.monospacedDigit())
+                                    .foregroundStyle(.secondary)
+                            }
+                            .accessibilityElement(children: .contain)
+                            .accessibilityIdentifier("later-task-\(task.title)")
+                        }
+                    }
+                }
+
                 TimelineView(store: store)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -53,6 +156,7 @@ struct ContentView: View {
     }
 
     private func addTask() {
+        focusedField = nil
         let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedTitle.isEmpty else {
             validationMessage = TaskValidationError.emptyTitle.localizedDescription
@@ -70,8 +174,18 @@ struct ContentView: View {
             title = ""
             duration = ""
             validationMessage = nil
+            overflowDismissed = false
         } catch {
             validationMessage = error.localizedDescription
         }
+    }
+
+    private func saveCapacity() {
+        let trimmed = capacityInput.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let minutes = Int(trimmed), minutes > 0 else { return }
+        store.setCapacity(minutes: minutes)
+        capacityInput = ""
+        overflowDismissed = false
+        focusedField = nil
     }
 }
