@@ -9,6 +9,8 @@ struct ThriveApp: App {
         let arguments = ProcessInfo.processInfo.arguments
         if arguments.contains("--uitest-reset") {
             UserDefaults.standard.removeObject(forKey: TaskStore.storageKey)
+            UserDefaults.standard.removeObject(forKey: TaskStore.capacityKey)
+            UserDefaults.standard.removeObject(forKey: TaskStore.closuresKey)
         }
         let store = TaskStore()
         if arguments.contains("--uitest-seed") {

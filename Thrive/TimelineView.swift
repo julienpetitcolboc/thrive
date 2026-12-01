@@ -3,6 +3,7 @@ import SwiftUI
 /// The vertical day timeline: proportional time blocks, hour marks in a narrow gutter and a done toggle.
 struct TimelineView: View {
     @ObservedObject var store: TaskStore
+    var readOnly: Bool = false
 
     private var tasks: [TaskItem] {
         store.tasks(on: Date())
@@ -76,16 +77,18 @@ struct TimelineView: View {
 
             Spacer(minLength: compact ? 2 : 4)
 
-            Button {
-                store.toggleDone(id: block.id)
-            } label: {
-                Image(systemName: block.isDone ? "checkmark.circle.fill" : "circle")
-                    .font(compact ? .caption : .title3)
-                    .foregroundStyle(Theme.accent)
+            if !readOnly {
+                Button {
+                    store.toggleDone(id: block.id)
+                } label: {
+                    Image(systemName: block.isDone ? "checkmark.circle.fill" : "circle")
+                        .font(compact ? .caption : .title3)
+                        .foregroundStyle(Theme.accent)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("timeline-toggle-\(block.title)\(suffix)")
+                .accessibilityLabel(block.isDone ? "Marquer \(block.title) comme à faire" : "Marquer \(block.title) comme terminée")
             }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("timeline-toggle-\(block.title)\(suffix)")
-            .accessibilityLabel(block.isDone ? "Marquer \(block.title) comme à faire" : "Marquer \(block.title) comme terminée")
         }
         .padding(.horizontal, compact ? 6 : 10)
         .padding(.vertical, compact ? 0 : 4)
