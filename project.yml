@@ -26,6 +26,7 @@ targets:
       - path: tests/acceptance/3/ThriveAcceptanceTests.swift
       - path: tests/acceptance/4/ThriveTimelineTests.swift
       - path: tests/acceptance/5/ThriveCapacityTests.swift
+      - path: tests/acceptance/6/ThriveCloseDayTests.swift
     dependencies:
       - target: Thrive
     settings:
@@ -41,6 +42,7 @@ targets:
       - path: tests/acceptance/3/ThriveAcceptanceUITests.swift
       - path: tests/acceptance/4/ThriveTimelineUITests.swift
       - path: tests/acceptance/5/ThriveCapacityUITests.swift
+      - path: tests/acceptance/6/ThriveCloseDayUITests.swift
     dependencies:
       - target: Thrive
     settings:

@@ -69,6 +69,7 @@ struct CapacityGauge: Equatable {
 enum TaskValidationError: Error, Equatable, LocalizedError {
     case emptyTitle
     case invalidDuration
+    case dayClosed
 
     var errorDescription: String? {
         switch self {
@@ -76,18 +77,39 @@ enum TaskValidationError: Error, Equatable, LocalizedError {
             return "Le titre de la tâche est obligatoire."
         case .invalidDuration:
             return "La durée doit être supérieure à zéro."
+        case .dayClosed:
+            return "Cette journée est fermée : elle ne peut plus être modifiée."
         }
     }
+}
+
+/// Where the unfinished tasks of a closed day go.
+enum DayCloseChoice: String, Codable {
+    case tomorrow
+    case later
+}
+
+/// The persisted summary of a closed day.
+struct DayClosure: Codable, Equatable {
+    let date: Date
+    let completedCount: Int
+    let totalMinutes: Int
+    let postponedTitles: [String]
+    let choice: DayCloseChoice
+    let closedAt: Date
+    let accessibilityLabel: String
 }
 
 /// The persisted task list, stored as JSON in UserDefaults.
 final class TaskStore: ObservableObject {
     static let storageKey = "thrive.tasks"
     static let capacityKey = "thrive.capacity"
+    static let closuresKey = "thrive.closures"
 
     @Published private(set) var tasks: [TaskItem] = []
     @Published private(set) var capacityMinutes: Int = 240
 
+    @Published private var closures: [DayClosure] = []
     private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
@@ -96,6 +118,10 @@ final class TaskStore: ObservableObject {
            let saved = try? JSONDecoder().decode([TaskItem].self, from: data) {
             tasks = saved
         }
+        if let data = defaults.data(forKey: Self.closuresKey),
+           let saved = try? JSONDecoder().decode([DayClosure].self, from: data) {
+            closures = saved
+        }
         let savedCapacity = defaults.integer(forKey: Self.capacityKey)
         if savedCapacity > 0 {
             capacityMinutes = savedCapacity
@@ -103,6 +129,7 @@ final class TaskStore: ObservableObject {
     }
 
     func add(title: String, durationMinutes: Int, now: Date = Date()) throws {
+        guard !isClosed(on: now) else { throw TaskValidationError.dayClosed }
         let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedTitle.isEmpty else { throw TaskValidationError.emptyTitle }
         guard durationMinutes > 0 else { throw TaskValidationError.invalidDuration }
@@ -127,6 +154,7 @@ final class TaskStore: ObservableObject {
     func toggleDone(id: UUID) {
         var next = tasks
         guard let index = next.firstIndex(where: { $0.id == id }) else { return }
+        guard !isClosed(on: next[index].createdAt) else { return }
         next[index].isDone.toggle()
         tasks = next
         persist()
@@ -184,10 +212,73 @@ final class TaskStore: ObservableObject {
             .sorted { $0.createdAt > $1.createdAt }
     }
 
+    func closure(on day: Date, calendar: Calendar = .current) -> DayClosure? {
+        closures.first { calendar.isDate($0.date, inSameDayAs: day) }
+    }
+
+    func isClosed(on day: Date, calendar: Calendar = .current) -> Bool {
+        closure(on: day, calendar: calendar) != nil
+    }
+
+    @discardableResult
+    func closeDay(
+        on day: Date,
+        choice: DayCloseChoice,
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) throws -> DayClosure {
+        if let existing = closure(on: day, calendar: calendar) {
+            return existing
+        }
+
+        let dayTasks = tasks(on: day, calendar: calendar)
+        let completed = dayTasks.filter { $0.isDone }
+        let unfinished = dayTasks.filter { !$0.isDone }
+        let closure = DayClosure(
+            date: calendar.startOfDay(for: day),
+            completedCount: completed.count,
+            totalMinutes: dayTasks.reduce(0) { $0 + $1.durationMinutes },
+            postponedTitles: unfinished.map { $0.title },
+            choice: choice,
+            closedAt: now,
+            accessibilityLabel: ""
+        )
+        let summary = DayClosure(
+            date: closure.date,
+            completedCount: closure.completedCount,
+            totalMinutes: closure.totalMinutes,
+            postponedTitles: closure.postponedTitles,
+            choice: closure.choice,
+            closedAt: closure.closedAt,
+            accessibilityLabel: "Bilan de la journée : \(closure.completedCount) tâche(s) terminée(s), \(closure.totalMinutes) minutes au total, reportées : \(closure.postponedTitles.joined(separator: ", "))."
+        )
+
+        var next = tasks
+        for task in unfinished {
+            guard let index = next.firstIndex(where: { $0.id == task.id }) else { continue }
+            switch choice {
+            case .tomorrow:
+                if let tomorrow = calendar.date(byAdding: .day, value: 1, to: next[index].createdAt) {
+                    next[index].createdAt = tomorrow
+                }
+                next[index].isLater = false
+            case .later:
+                next[index].isLater = true
+            }
+        }
+        tasks = next
+        closures.append(summary)
+        persist()
+        return summary
+    }
+
     private func persist() {
         if let data = try? JSONEncoder().encode(tasks) {
             defaults.set(data, forKey: Self.storageKey)
         }
         defaults.set(capacityMinutes, forKey: Self.capacityKey)
+        if let data = try? JSONEncoder().encode(closures) {
+            defaults.set(data, forKey: Self.closuresKey)
+        }
     }
 }

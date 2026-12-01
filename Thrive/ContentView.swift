@@ -8,6 +8,7 @@ struct ContentView: View {
     @State private var validationMessage: String?
     @State private var capacityInput = ""
     @State private var overflowDismissed = false
+    @State private var closeChoicesShown = false
     @FocusState private var focusedField: Field?
 
     private enum Field {
@@ -28,6 +29,10 @@ struct ContentView: View {
         gauge.isOver && !overflowDismissed
     }
 
+    private var closed: DayClosure? {
+        store.closure(on: Date())
+    }
+
     var body: some View {
         ZStack {
             Theme.paper.ignoresSafeArea()
@@ -37,7 +42,11 @@ struct ContentView: View {
                     .font(.largeTitle.weight(.semibold))
                     .foregroundStyle(Theme.ink)
                     .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier(closed == nil ? "today-title" : "closed-day")
 
+                if let closure = closed {
+                    closedSummary(closure)
+                } else {
                 VStack(alignment: .leading, spacing: 12) {
                     TextField("Titre", text: $title)
                         .textFieldStyle(.roundedBorder)
@@ -95,6 +104,26 @@ struct ContentView: View {
                     }
                 }
 
+                if closeChoicesShown {
+                    HStack(spacing: 8) {
+                        Button("Décaler à demain") {
+                            closeDay(.tomorrow)
+                        }
+                        .accessibilityIdentifier("close-day-tomorrow")
+                        Button("Mettre dans Plus tard") {
+                            closeDay(.later)
+                        }
+                        .accessibilityIdentifier("close-day-later")
+                    }
+                    .font(.caption)
+                } else {
+                    Button("Fermer la journée") {
+                        closeChoicesShown = true
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier("close-day-button")
+                }
+
                 if showOverflow, let overflow {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Capacité dépassée de \(gauge.overflowMinutes) min")
@@ -127,6 +156,7 @@ struct ContentView: View {
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("capacity-overflow")
                 }
+                }
 
                 if !store.laterTasks.isEmpty {
                     VStack(alignment: .leading, spacing: 6) {
@@ -148,7 +178,7 @@ struct ContentView: View {
                     }
                 }
 
-                TimelineView(store: store)
+                TimelineView(store: store, readOnly: closed != nil)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             .padding(24)
@@ -187,5 +217,36 @@ struct ContentView: View {
         capacityInput = ""
         overflowDismissed = false
         focusedField = nil
+    }
+
+    private func closeDay(_ choice: DayCloseChoice) {
+        focusedField = nil
+        do {
+            _ = try store.closeDay(on: Date(), choice: choice)
+            validationMessage = nil
+            closeChoicesShown = false
+            overflowDismissed = false
+        } catch {
+            validationMessage = error.localizedDescription
+            closeChoicesShown = false
+        }
+    }
+
+    private func closedSummary(_ closure: DayClosure) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Bilan de la journée")
+                .font(.headline)
+                .foregroundStyle(Theme.ink)
+                .accessibilityIdentifier("day-summary")
+                .accessibilityLabel(closure.accessibilityLabel)
+            Text("\(closure.completedCount) tâche(s) terminée(s)")
+                .accessibilityIdentifier("summary-completed")
+            Text("\(closure.totalMinutes) minutes au total")
+                .accessibilityIdentifier("summary-total")
+            if !closure.postponedTitles.isEmpty {
+                Text("\(closure.postponedTitles.count) tâche(s) reportée(s) : \(closure.postponedTitles.joined(separator: ", "))")
+                    .accessibilityIdentifier("summary-postponed")
+            }
+        }
     }
 }
