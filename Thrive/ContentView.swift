@@ -84,9 +84,7 @@ struct ContentView: View {
                             .font(.caption.monospacedDigit())
                             .foregroundStyle(.secondary)
                     }
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityIdentifier("capacity-gauge")
-                    .accessibilityLabel(gauge.accessibilityLabel)
+                    .accessibilityHidden(true)
 
                     HStack(spacing: 8) {
                         TextField("Capacité", text: $capacityInput)
@@ -180,6 +178,14 @@ struct ContentView: View {
 
                 TimelineView(store: store, readOnly: closed != nil)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                // VoiceOver reaches the capacity gauge after the timeline, without moving the
+                // visual gauge from its place above.
+                Color.clear
+                    .frame(width: 1, height: 1)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityIdentifier("capacity-gauge")
+                    .accessibilityLabel(gauge.accessibilityLabel)
             }
             .padding(24)
         }

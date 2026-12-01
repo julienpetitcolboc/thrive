@@ -61,8 +61,21 @@ struct CapacityGauge: Equatable {
     let isOver: Bool
 
     var accessibilityLabel: String {
-        "Capacité utilisée : \(usedMinutes) minutes sur \(capacityMinutes), soit \(percent) %."
+        let summary = "Capacité utilisée : \(usedMinutes) minutes sur \(capacityMinutes), soit \(percent) %."
+        guard isOver else {
+            return summary + " Pas de dépassement."
+        }
+        // Spell the overflow out: repeating its digits would make VoiceOver say the duration twice.
+        let overflow = Self.spellOut.string(from: NSNumber(value: overflowMinutes)) ?? "\(overflowMinutes)"
+        return summary + " Dépassement de \(overflow) minutes."
     }
+
+    private static let spellOut: NumberFormatter = {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .spellOut
+        formatter.locale = Locale(identifier: "fr_FR")
+        return formatter
+    }()
 }
 
 /// Validation errors with a message the screen can show directly.
