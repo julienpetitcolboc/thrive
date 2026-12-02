@@ -53,3 +53,21 @@ empty store; a normal launch keeps the saved tasks.
 ## Deployment
 
 None yet.
+
+## Règles et application
+
+| Règle | Ce qui l'applique |
+|---|---|
+| Branches `feat/`, `fix/`, `chore/` et Conventional Commits | texte |
+| Labels `type:`, `priority:`, `status:`, `needs: decision` | texte |
+| Modèle de PR Why / What changes / How to verify / Watch out for | texte (modèle dans `CONTRIBUTING.md`) |
+| PR de 400 lignes maximum, tests exclus | `guards`, étape « Size » |
+| Ne jamais modifier un test existant ou un test d'acceptation | `guards`, étape « Locked tests » |
+| Zones sensibles : relecture renforcée et propriétaire demandé | `CODEOWNERS` |
+| Toute modification passe par une PR ; `main` est protégée | protection de branche |
+| `ci`, `guards` et `review` sont requis sur le dernier commit | workflows `ci` et `guards`, check run `review`, protection de branche |
+| La PR contient la pointe courante de `main` | protection de branche |
+| L'App fusionne en squash et supprime la branche | App jstack (fusion) et réglage du dépôt |
+| Les commandes Xcode et les tests UI tournent sur le runner macOS | workflow `ci` |
+| Aucun déploiement | texte |
+| Chaque ticket ouvert porte une condition Done when vérifiable sans demander au propriétaire | texte (suivi des issues) |
